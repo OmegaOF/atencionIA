@@ -16,16 +16,35 @@ def test_excel_has_one_sheet_ten_visible_and_one_hidden(env):
 
 def test_excel_workbooks_are_closed_after_operations(env, monkeypatch):
     _, excel, _, cases = env
-    original = __import__("app.services.excel_service", fromlist=["load_workbook"]).load_workbook
+
+    original = __import__(
+        "app.services.excel_service",
+        fromlist=["load_workbook"],
+    ).load_workbook
+
     opened = []
+    closed_ids = set()
 
     def tracked(*args, **kwargs):
         workbook = original(*args, **kwargs)
         opened.append(workbook)
+
+        original_close = workbook.close
+
+        def tracked_close():
+            closed_ids.add(id(workbook))
+            return original_close()
+
+        workbook.close = tracked_close
         return workbook
 
-    monkeypatch.setattr("app.services.excel_service.load_workbook", tracked)
+    monkeypatch.setattr(
+        "app.services.excel_service.load_workbook",
+        tracked,
+    )
+
     cases.inbound("59170000001", "hola", "one")
     excel.list()
+
     assert opened
-    assert all(workbook._archive is None for workbook in opened)
+    assert {id(workbook) for workbook in opened} == closed_ids

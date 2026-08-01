@@ -110,7 +110,7 @@ def test_dev_endpoints_absent_in_production(tmp_path, monkeypatch):
 def test_local_known_unknown_image_parts_close_and_new_case(tmp_path, monkeypatch):
     module = load_app(tmp_path, monkeypatch)
     async def fake_send(phone, text):
-        return "mock-outbound"
+        return "mock-message-test"
     monkeypatch.setattr(module.whatsapp, "send_text", fake_send)
     with TestClient(module.app) as client:
         assert client.post("/dev/mock-message", json={"phone": "59170000001", "text": "hola"}).status_code == 200

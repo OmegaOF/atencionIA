@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Atención WhatsApp</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header><h1>Asistente local de atención</h1><button onclick="loadAll()">Actualizar vista</button></header>
+<div id="sendModeAlert" class="notice" hidden>Modo de envío simulado: los mensajes no salen por WhatsApp.</div>
+<div id="alert" class="alert" hidden></div>
+<section id="stats"></section>
+<section class="filters">
+  <select id="filter"><option value="">Todos</option><option>Por atender</option><option>Atendido</option><option>Urgente</option><option>Importante</option><option>Posible cliente nuevo</option></select>
+  <input id="search" placeholder="Nombre, número o caso"><button onclick="renderCases()">Filtrar</button>
+</section>
+<main><table><thead><tr><th>Caso</th><th>Contacto</th><th>Teléfono</th><th>Apertura</th><th>Última actividad</th><th>Estado</th><th>Clasificación</th><th>Urgencia</th><th>Resumen</th><th>Acción</th></tr></thead><tbody id="rows"></tbody></table></main>
+<dialog id="detail"><button class="close" onclick="detail.close()">×</button><div id="content"></div></dialog>
+<section class="sim"><h2>Simulación local</h2><input id="phone" value="59170000001" placeholder="Número"><input id="name" placeholder="Nombre mostrado (no reconoce contacto)"><textarea id="text" placeholder="Mensaje; una línea por mensaje"></textarea><button onclick="mock()">Enviar mensaje(s)</button><button onclick="mockImage()">Simular imagen</button></section>
+<section class="contacts">
+  <h2>Contactos conocidos</h2>
+  <input id="contactSearch" placeholder="Buscar nombre o número"><button onclick="loadContacts()">Buscar</button>
+  <div><input id="contactPhone" placeholder="Teléfono"><input id="contactName" placeholder="Nombre"><button onclick="addContact()">Agregar</button></div>
+  <table><thead><tr><th>Teléfono</th><th>Nombre</th><th>Acción</th></tr></thead><tbody id="contactRows"></tbody></table>
+  <h3>Importar CSV o VCF</h3>
+  <input type="file" id="importFile" accept=".csv,.vcf"><button onclick="previewImport()">Vista previa</button>
+  <div id="importSummary"></div><table><tbody id="previewRows"></tbody></table>
+  <button id="confirmImport" onclick="confirmImportRows()" hidden>Confirmar importación</button>
+</section>
+<script src="/static/app.js"></script>
+</body></html>

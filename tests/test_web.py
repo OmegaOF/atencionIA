@@ -15,11 +15,12 @@ META_PAYLOAD = {
 
 
 def load_app(tmp_path, monkeypatch, environment="development", signature=False, ai_provider="disabled"):
+    from tests.conftest import FakeSheetsStorage
     values = {
-        "APP_ENV": environment, "EXCEL_PATH": str(tmp_path / "cases.xlsx"),
+        "APP_ENV": environment, "GOOGLE_SHEETS_ID": "sheet-for-tests",
         "KNOWN_CONTACTS_PATH": str(tmp_path / "contacts.json"),
         "PENDING_EVENTS_PATH": str(tmp_path / "events.jsonl"),
-        "BACKUP_DIR": str(tmp_path / "backups"), "LOG_PATH": str(tmp_path / "app.log"),
+        "LOG_PATH": str(tmp_path / "app.log"),
         "META_VERIFY_TOKEN": "verify", "META_APP_SECRET": "secret",
         "META_VALIDATE_SIGNATURE": "true" if signature else "false",
         "AI_PROVIDER": ai_provider, "AI_DEBOUNCE_SECONDS": "1",
@@ -29,6 +30,10 @@ def load_app(tmp_path, monkeypatch, environment="development", signature=False, 
         monkeypatch.setenv(key, value)
     import app.config
     app.config.settings = app.config.Settings()
+    import app.services.google_sheets_service
+    monkeypatch.setattr(
+        app.services.google_sheets_service, "GoogleSheetsService", FakeSheetsStorage
+    )
     import app.main
     return importlib.reload(app.main)
 
@@ -110,7 +115,7 @@ def test_dev_endpoints_absent_in_production(tmp_path, monkeypatch):
 def test_local_known_unknown_image_parts_close_and_new_case(tmp_path, monkeypatch):
     module = load_app(tmp_path, monkeypatch)
     async def fake_send(phone, text):
-        return "mock-outbound"
+        return "mock-message-outbound"
     monkeypatch.setattr(module.whatsapp, "send_text", fake_send)
     with TestClient(module.app) as client:
         assert client.post("/dev/mock-message", json={"phone": "59170000001", "text": "hola"}).status_code == 200

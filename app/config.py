@@ -11,10 +11,12 @@ class Settings(BaseSettings):
     host: str = "127.0.0.1"
     port: int = 8000
     timezone: str = "America/La_Paz"
-    excel_path: Path = Path("data/casos_whatsapp.xlsx")
+    storage_provider: Literal["google_sheets"] = "google_sheets"
+    google_sheets_id: str = ""
+    google_sheets_worksheet: str = "Casos"
+    google_service_account_file: Path = Path("secrets/google-service-account.json")
     known_contacts_path: Path = Path("data/contactos_conocidos.json")
     pending_events_path: Path = Path("data/eventos_pendientes.jsonl")
-    backup_dir: Path = Path("data/backups")
     media_dir: Path = Path("data/media")
     log_path: Path = Path("logs/app.log")
     ack_delay_minutes: int = 10
@@ -36,9 +38,8 @@ class Settings(BaseSettings):
     public_base_url: str = ""
     meta_validate_signature: bool = False
     max_message_chars: int = 5000
-    excel_write_retries: int = 10
-    excel_retry_seconds: float = 3
-    backup_retention: int = 10
+    google_sheets_retries: int = 3
+    google_sheets_retry_seconds: float = 1
     log_level: str = "INFO"
 
 

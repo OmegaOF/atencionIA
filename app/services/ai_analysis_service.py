@@ -93,7 +93,7 @@ class DebouncedAIManager:
                 current["_technical"]["ai_pending"] = True
                 if current["_technical"].get("recognized_contact"):
                     current["Acción pendiente"] = "Revisar conversación manualmente."
-            self.cases.excel.transaction(fail)
+            self.cases.storage.transaction(fail)
             return False
         def apply(rows: list[dict]) -> None:
             current = next(item for item in rows if item["Caso"] == case_id)
@@ -114,12 +114,12 @@ class DebouncedAIManager:
             current_tech["ai_last_completed_at"] = self.cases.now()
             current_tech["ai_last_error"] = None
             current["Acción pendiente"] = self.cases.pending_action(current)
-        self.cases.excel.transaction(apply)
+        self.cases.storage.transaction(apply)
         logger.info("IA completada: %s", case_id)
         return True
 
     def recover(self) -> None:
-        for case in self.cases.excel.list():
+        for case in self.cases.storage.list():
             tech = case["_technical"]
             if tech.get("ai_pending"):
                 self.schedule(case["Caso"], tech.get("ai_debounce_version", 0))

@@ -23,7 +23,7 @@ class AutomaticMessages:
                 technical = case["_technical"]
                 technical["acknowledgement_in_progress"] = False
                 technical["carnet_request_in_progress"] = False
-        self.cases.excel.transaction(release)
+        self.cases.storage.transaction(release)
 
     async def request_carnet(self, case_id: str) -> bool:
         claim = {"accepted": False, "phone": ""}
@@ -41,7 +41,7 @@ class AutomaticMessages:
             technical["pending_send_errors"] = []
             claim.update(accepted=True, phone=case["Teléfono"])
 
-        self.cases.excel.transaction(reserve)
+        self.cases.storage.transaction(reserve)
         if not claim["accepted"]:
             return False
         await asyncio.sleep(0)
@@ -79,7 +79,7 @@ class AutomaticMessages:
             case["Acción pendiente"] = self.cases.pending_action(case)
             recorded["value"] = True
 
-        self.cases.excel.transaction(success)
+        self.cases.storage.transaction(success)
         if recorded["value"]:
             logger.info("Solicitud de carnet enviada: %s", case_id)
         return recorded["value"]
@@ -96,7 +96,7 @@ class AutomaticMessages:
                 and technical.get("carnet_request_in_progress")
             )
 
-        self.cases.excel.transaction(check)
+        self.cases.storage.transaction(check)
         return valid["value"]
 
     def _finish_carnet_failure(self, case_id: str, error: str) -> None:
@@ -108,12 +108,12 @@ class AutomaticMessages:
                 technical["pending_send_errors"] = [error]
                 case["Acción pendiente"] = FAILED_CARNET
 
-        self.cases.excel.transaction(fail)
+        self.cases.storage.transaction(fail)
 
     async def check(self) -> list[str]:
         sent: list[str] = []
         now = datetime.now(ZoneInfo(self.settings.timezone))
-        for snapshot in self.cases.excel.list():
+        for snapshot in self.cases.storage.list():
             case_id = snapshot["Caso"]
             claim = {"accepted": False, "phone": ""}
 
@@ -134,7 +134,7 @@ class AutomaticMessages:
                     technical["acknowledgement_in_progress"] = True
                     claim.update(accepted=True, phone=case["Teléfono"])
 
-            self.cases.excel.transaction(reserve)
+            self.cases.storage.transaction(reserve)
             if not claim["accepted"]:
                 continue
             await asyncio.sleep(0)
@@ -168,7 +168,7 @@ class AutomaticMessages:
                 case["Acción pendiente"] = f"Mensaje automático enviado a las {now:%H:%M}."
                 sent.append(case_id)
 
-            self.cases.excel.transaction(finish)
+            self.cases.storage.transaction(finish)
         return sent
 
     def _acknowledgement_claim_is_valid(self, case_id: str) -> bool:
@@ -184,7 +184,7 @@ class AutomaticMessages:
                 and technical.get("acknowledgement_in_progress")
             )
 
-        self.cases.excel.transaction(check)
+        self.cases.storage.transaction(check)
         return valid["value"]
 
     def _release_acknowledgement_claim(self, case_id: str) -> None:
@@ -192,4 +192,4 @@ class AutomaticMessages:
             case = next(item for item in rows if item["Caso"] == case_id)
             case["_technical"]["acknowledgement_in_progress"] = False
 
-        self.cases.excel.transaction(release)
+        self.cases.storage.transaction(release)

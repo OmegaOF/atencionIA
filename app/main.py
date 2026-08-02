@@ -14,7 +14,7 @@ from app.services.ai_analysis_service import AIAnalysisService, DebouncedAIManag
 from app.services.automatic_messages_service import AutomaticMessages
 from app.services.case_service import CaseService
 from app.services.contacts_service import ContactsCorruptError, ContactsService
-from app.services.excel_service import ExcelService
+from app.services.google_sheets_service import GoogleSheetsService
 from app.services.ollama_service import OllamaService
 from app.services.pending_events_service import PendingEvents
 from app.services.scheduler_service import Scheduler
@@ -22,10 +22,13 @@ from app.services.whatsapp_service import WhatsAppService
 
 configure(settings.log_path, settings.log_level)
 logger = logging.getLogger(__name__)
-excel = ExcelService(settings.excel_path, settings.backup_dir, settings.excel_write_retries,
-                     settings.excel_retry_seconds, settings.backup_retention)
+storage = GoogleSheetsService(
+    settings.google_sheets_id, settings.google_sheets_worksheet,
+    settings.google_service_account_file, settings.google_sheets_retries,
+    settings.google_sheets_retry_seconds,
+)
 contacts = ContactsService(settings.known_contacts_path)
-cases = CaseService(excel, contacts, settings)
+cases = CaseService(storage, contacts, settings)
 whatsapp = WhatsAppService(settings)
 events = PendingEvents(settings.pending_events_path)
 automatic = AutomaticMessages(settings, cases, whatsapp)
@@ -157,7 +160,7 @@ def status():
 
 @app.get("/api/cases")
 def list_cases():
-    return excel.list()
+    return storage.list()
 
 
 @app.get("/api/cases/{case_id}")
@@ -295,6 +298,5 @@ if settings.app_env == "development":
     async def reset(request: Request):
         if (await request.json()).get("confirm") != "BORRAR DATOS DE PRUEBA":
             raise HTTPException(400, "Confirmación explícita requerida")
-        settings.excel_path.unlink(missing_ok=True)
-        excel.ensure()
+        storage.clear()
         return {"reset": True}

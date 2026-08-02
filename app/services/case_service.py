@@ -4,7 +4,7 @@ from typing import Any
 
 from app.services.contacts_service import ContactsCorruptError, ContactsService, normalize_phone
 from app.services.date_service import normalize_timestamp
-from app.services.excel_service import ExcelService
+from app.services.google_sheets_service import GoogleSheetsService
 
 logger = logging.getLogger(__name__)
 PENDING_CARNET = "Número no reconocido. Pendiente de solicitar fotografía del carnet."
@@ -14,8 +14,8 @@ IMAGE_PENDING = "Imagen recibida. Pendiente de verificación manual."
 
 
 class CaseService:
-    def __init__(self, excel: ExcelService, contacts: ContactsService, settings: Any):
-        self.excel = excel
+    def __init__(self, storage: GoogleSheetsService, contacts: ContactsService, settings: Any):
+        self.storage = storage
         self.contacts = contacts
         self.settings = settings
 
@@ -23,7 +23,7 @@ class CaseService:
         return normalize_timestamp(None, self.settings.timezone)
 
     def get(self, case_id: str) -> dict | None:
-        return next((case for case in self.excel.list() if case["Caso"] == case_id), None)
+        return next((case for case in self.storage.list() if case["Caso"] == case_id), None)
 
     def inbound(self, phone: str, text: str | None = None,
                 message_id: str | None = None, profile_name: str | None = None,
@@ -105,7 +105,7 @@ class CaseService:
             result.update(case=case, created=created, duplicate=False)
             logger.info("Caso actualizado: %s", case["Caso"])
 
-        self.excel.transaction(mutate)
+        self.storage.transaction(mutate)
         return result["case"], bool(result["created"]), bool(result["duplicate"])
 
     @staticmethod
@@ -153,7 +153,7 @@ class CaseService:
             case.update(changes)
             case["Última actividad"] = self.now()
             result.update(case)
-        self.excel.transaction(mutate)
+        self.storage.transaction(mutate)
         return result
 
     def human(self, case_id: str, text: str | None = None,
@@ -173,7 +173,7 @@ class CaseService:
                 })
             case["Última actividad"] = now
             result.update(case)
-        self.excel.transaction(mutate)
+        self.storage.transaction(mutate)
         logger.info("Respuesta humana registrada: %s", case_id)
         return result
 
@@ -192,7 +192,7 @@ class CaseService:
             case["_technical"]["carnet_request_in_progress"] = False
             result.update(case)
 
-        self.excel.transaction(mutate)
+        self.storage.transaction(mutate)
         return result
 
     def edit_fields(self, case_id: str, changes: dict[str, object],
@@ -210,7 +210,7 @@ class CaseService:
                 case["_technical"]["last_summary_manual_edit_at"] = now
             result.update(case)
 
-        self.excel.transaction(mutate)
+        self.storage.transaction(mutate)
         return result
 
     def confirm(self, case_id: str, name: str) -> dict:
@@ -229,5 +229,5 @@ class CaseService:
                     item["_technical"]["carnet_request_in_progress"] = False
                     item["_technical"]["pending_send_errors"] = []
                     item["Acción pendiente"] = self.pending_action(item)
-        self.excel.transaction(mutate)
+        self.storage.transaction(mutate)
         return self.get(case_id)

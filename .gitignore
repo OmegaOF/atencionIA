@@ -2,12 +2,11 @@
 .venv/
 __pycache__/
 .pytest_cache/
-data/casos_whatsapp.xlsx
 data/eventos_pendientes.jsonl
 data/eventos_pendientes.jsonl.quarantine
 data/contactos_conocidos.json
-data/backups/
 data/media/
 logs/
 *.tmp
-*.lock
+secrets/
+*service-account*.json

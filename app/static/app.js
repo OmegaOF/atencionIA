@@ -29,7 +29,7 @@ function renderCases() {
     (!query || (item.Caso + item.Contacto + item.Teléfono).toLowerCase().includes(query))
   );
   shown.sort((a, b) => ({Urgente: 0, Importante: 1, Normal: 2}[a.Urgencia] -
-    ({Urgente: 0, Importante: 1, Normal: 2}[b.Urgencia]) || a.Apertura.localeCompare(b.Apertura));
+    ({Urgente: 0, Importante: 1, Normal: 2}[b.Urgencia]) || a.Apertura.localeCompare(b.Apertura)));
   rows.innerHTML = shown.map((item) => `<tr onclick="openCase('${esc(item.Caso)}')">
     <td>${esc(item.Caso)}</td><td>${esc(item.Contacto)}</td><td>${esc(item.Teléfono)}</td>
     <td>${esc(item.Apertura)}</td><td>${esc(item["Última actividad"])}</td><td>${esc(item.Estado)}</td>

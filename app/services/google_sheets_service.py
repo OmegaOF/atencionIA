@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import logging
 import threading
@@ -174,3 +176,4 @@ class GoogleSheetsService:
             }
             data["Acción pendiente"] = "Datos técnicos dañados. Revisar manualmente."
         return data
+

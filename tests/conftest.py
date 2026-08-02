@@ -4,7 +4,39 @@ import pytest
 
 from app.services.case_service import CaseService
 from app.services.contacts_service import ContactsService
-from app.services.excel_service import ExcelService
+
+
+class FakeSheetsStorage:
+    """In-memory Google Sheets double; pytest never uses credentials or the network."""
+
+    def __init__(self, *args, **kwargs):
+        self.rows = []
+
+    def list(self):
+        import copy
+        return copy.deepcopy(self.rows)
+
+    def transaction(self, operation):
+        import copy
+        rows = copy.deepcopy(self.rows)
+        result = operation(rows)
+        ids = [row["Caso"] for row in rows]
+        if len(ids) != len(set(ids)):
+            raise ValueError("identificadores duplicados")
+        self.rows = rows
+        return result
+
+    def save_case(self, case):
+        def save(rows):
+            for index, row in enumerate(rows):
+                if row["Caso"] == case["Caso"]:
+                    rows[index] = case
+                    return
+            rows.append(case)
+        self.transaction(save)
+
+    def clear(self):
+        self.rows.clear()
 
 
 @pytest.fixture
@@ -19,10 +51,10 @@ def settings(tmp_path):
 
 @pytest.fixture
 def env(tmp_path, settings):
-    excel = ExcelService(tmp_path / "cases.xlsx", tmp_path / "backups", 2, 0.01, 3)
+    storage = FakeSheetsStorage()
     contacts = ContactsService(tmp_path / "contacts.json")
-    cases = CaseService(excel, contacts, settings)
-    return settings, excel, contacts, cases
+    cases = CaseService(storage, contacts, settings)
+    return settings, storage, contacts, cases
 
 
 class FakeWhatsApp:

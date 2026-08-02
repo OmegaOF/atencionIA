@@ -96,11 +96,11 @@ async def test_acknowledgement_failure_releases_claim(env):
 
 
 def test_restart_releases_old_claims(env):
-    settings, excel, _, cases = env
+    settings, storage, _, cases = env
     case, _, _ = cases.inbound("59170000001", "hola", "one")
     case["_technical"]["acknowledgement_in_progress"] = True
     case["_technical"]["carnet_request_in_progress"] = True
-    excel.save_case(case)
+    storage.save_case(case)
     AutomaticMessages(settings, cases, FakeWhatsApp()).release_stale_claims()
     current = cases.get(case["Caso"])["_technical"]
     assert not current["acknowledgement_in_progress"]
